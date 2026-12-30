@@ -7,8 +7,12 @@ WORKDIR /app
 
 # Install runtime dependencies for canvas + fonts, plus a shell + CA certs so
 # the container can be exec'd into (e.g. `fly ssh console`) and run scripts.
+# libc6/libc-bin are listed to upgrade them: oven/bun:1 still ships a glibc
+# vulnerable to CVE-2026-136270. The version check fails the build below the fix.
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
+    libc6 \
+    libc-bin \
     bash \
     ca-certificates \
     libcairo2 \
@@ -19,6 +23,7 @@ RUN apt-get update -qq && \
     librsvg2-2 \
     fontconfig \
     fonts-liberation && \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge 2.41-12+deb13u6 && \
     fc-cache -fv && \
     rm -rf /var/lib/apt/lists/*
 
